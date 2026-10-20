@@ -47,23 +47,57 @@ make lint
 
 ### Data Input
 
-Depending on your data source, you can pipe data directly into the application:
+**Let the bridge run your program (recommended)**: the command, exit code and crashes are sent to the visualizer, and you can rerun the program from the visualizer or by pressing Enter in the terminal:
+
+```bash
+./codexion_live -- ./codexion 4 800 200 200 200 5 0 fifo
+```
+
+**Or pipe any output into it**:
+
 - read from a live log file: `tail -f logs.txt | ./codexion_live`
 - run another program and pipe output: `./my_program | ./codexion_live`
+- several runs in a row: `while true; do ./codexion 4 800 200 200 200 5 0 fifo; done | ./codexion_live --auto-reset`
 
-> The application listens on `ws://127.0.0.1:8080` by default. You can change the port using the `PORT` environment variable.
+### Options
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `-p, --port` (`PORT`) | `8080` | WebSocket port |
+| `--host` (`HOST`) | `127.0.0.1` | Interface to listen on |
+| `-m, --max-history` | `10000` | Lines kept and replayed to new clients |
+| `--auto-reset` | off | Start a new session when a timestamp goes backwards |
+| `-q, --quiet` | off | Do not echo log lines to stdout |
+| `--no-update-check` | off | Skip the GitHub release check |
+
+## Protocol
+
+Every WebSocket frame is a JSON object:
+
+| `type` | Payload | Meaning |
+| --- | --- | --- |
+| `meta` | `version`, `command`, `exec` | Sent first: bridge version and the command when it runs the program |
+| `lines` | `lines: string[]` | New log lines (batched every 50 ms) |
+| `reset` | – | A new run starts, clear the current log |
+| `eof` | `code`, `signal` | The program (or stdin) ended |
+
+Clients may send `{"type":"rerun"}` to restart the program in exec mode. New clients receive a snapshot (`meta`, buffered `lines`, `eof`), and slow clients are resynchronized automatically instead of being disconnected.
 
 ## Features
 
-The live bridge layer is designed to provide:
 - **Real-time broadcasting** (WebSocket server using tokio-tungstenite)
-- **Multi-client support** (broadcasts incoming lines to all connected clients)
-- **History buffering** (caches previous lines and sends them upon new connections)
-- **Simple integration** (reads directly from stdin line by line)
+- **Exec mode** with rerun, exit code and signal reporting
+- **Multi-client support** with snapshot + live updates, no duplicated or missing lines
+- **History buffering** (replays previous lines to new connections)
+- **Sessions** (`reset` on rerun or with `--auto-reset`)
+- **Keep-alive pings** and graceful handling of slow clients
 
+## Tests
 
-
-
+```bash
+make test
+make lint
+```
 
 ## Feedback
 

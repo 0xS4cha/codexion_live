@@ -35,7 +35,10 @@ fmt:
 
 .PHONY: lint
 lint:
-	$(CARGO) clippy -- -D warnings
+	$(CARGO) clippy --all-targets -- -D warnings
+
+.PHONY: check
+check: fmt-check lint test
 
 .PHONY: clean
 clean:

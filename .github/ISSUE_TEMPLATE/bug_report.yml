@@ -1,0 +1,42 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where
+      options:
+        - Exec mode (running a program)
+        - Pipe mode (stdin)
+        - WebSocket / clients
+        - Build or install
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      placeholder: ./codexion_live --auto-reset -- ./codexion 4 800 200 200 200 5 0 fifo
+  - type: input
+    id: env
+    attributes:
+      label: Version and OS
+      description: Output of `./codexion_live --version`, and your OS.
+      placeholder: codexion_live 1.3.0, Ubuntu 24.04
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: The bridge's terminal output.
+      render: text

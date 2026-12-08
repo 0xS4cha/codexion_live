@@ -1,104 +1,57 @@
-# Codexion - Live
+# Codexion Live
 
-Codexion Live Bridge tool (Rust)
+A small Rust bridge that streams a running Codexion program's log to the [Codexion Visualizer](https://github.com/0xS4cha/codexion_visualizer) over WebSocket.
 
+[![ci](https://github.com/0xS4cha/codexion_live/actions/workflows/ci.yml/badge.svg)](https://github.com/0xS4cha/codexion_live/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/0xS4cha/codexion_live)](https://github.com/0xS4cha/codexion_live/releases)
+[![license](https://img.shields.io/github/license/0xS4cha/codexion_live)](LICENSE)
 
-## Description
+It runs your program (or reads its output from a pipe), and sends each log line to every connected client as it is printed. The visualizer's Live Mode uses it to draw the simulation while it runs. Built for the Codexion project of the 42 curriculum.
 
-This project is a Rust tool built specifically to assist the **Live Mode** of the [Codexion Visualizer](https://github.com/0xS4cha/codexion_visualizer). It has been created as part of the 42 curriculum (Codexion - Live Visualizer - 42 CC) to act as a bridge: reading real-time data from standard input and broadcasting it via WebSockets, allowing the visualizer to render live updates seamlessly.
-
-## Instruction
-
-The Codexion Live Bridge can be built locally with a standard Rust (Cargo) toolchain or using the provided Makefile.
-
-```bash
-make
 ```
-
-Then run it:
-
-```bash
-make run
+./codexion ... ──stdout──> codexion_live ──ws://127.0.0.1:8080──> visualizer (Live Mode)
 ```
-
-## Usage
-
-### Local Development
-
-```bash
-make debug
-make run
-# or simply
-make cargo-run
-```
-
-### Build
-
-```bash
-make release
-```
-
-### Formatting & Linting
-
-```bash
-make fmt
-make lint
-```
-
-### Data Input
-
-**Let the bridge run your program (recommended)**: the command, exit code and crashes are sent to the visualizer, and you can rerun the program from the visualizer or by pressing Enter in the terminal:
-
-```bash
-./codexion_live -- ./codexion 4 800 200 200 200 5 0 fifo
-```
-
-**Or pipe any output into it**:
-
-- read from a live log file: `tail -f logs.txt | ./codexion_live`
-- run another program and pipe output: `./my_program | ./codexion_live`
-- several runs in a row: `while true; do ./codexion 4 800 200 200 200 5 0 fifo; done | ./codexion_live --auto-reset`
-
-### Options
-
-| Option | Default | Description |
-| --- | --- | --- |
-| `-p, --port` (`PORT`) | `8080` | WebSocket port |
-| `--host` (`HOST`) | `127.0.0.1` | Interface to listen on |
-| `-m, --max-history` | `10000` | Lines kept and replayed to new clients |
-| `--auto-reset` | off | Start a new session when a timestamp goes backwards |
-| `-q, --quiet` | off | Do not echo log lines to stdout |
-| `--no-update-check` | off | Skip the GitHub release check |
-
-## Protocol
-
-Every WebSocket frame is a JSON object:
-
-| `type` | Payload | Meaning |
-| --- | --- | --- |
-| `meta` | `version`, `command`, `exec` | Sent first: bridge version and the command when it runs the program |
-| `lines` | `lines: string[]` | New log lines (batched every 50 ms) |
-| `reset` | – | A new run starts, clear the current log |
-| `eof` | `code`, `signal` | The program (or stdin) ended |
-
-Clients may send `{"type":"rerun"}` to restart the program in exec mode. New clients receive a snapshot (`meta`, buffered `lines`, `eof`), and slow clients are resynchronized automatically instead of being disconnected.
 
 ## Features
 
-- **Real-time broadcasting** (WebSocket server using tokio-tungstenite)
-- **Exec mode** with rerun, exit code and signal reporting
-- **Multi-client support** with snapshot + live updates, no duplicated or missing lines
-- **History buffering** (replays previous lines to new connections)
-- **Sessions** (`reset` on rerun or with `--auto-reset`)
-- **Keep-alive pings** and graceful handling of slow clients
+- **Exec mode**: runs your program, reports its exit code or the signal that killed it, and reruns it on Enter or from the visualizer.
+- **Pipe mode**: reads any stdin, with `--auto-reset` to split several runs into sessions.
+- **Late joiners catch up**: new clients get the buffered history, with no missing or duplicated lines.
+- **Slow clients are resynchronized**, never disconnected, and never slow down the program.
+- **Simple JSON protocol**, documented for anyone writing another client.
 
-## Tests
+## Quick start
 
 ```bash
-make test
-make lint
+make                                                     # builds ./codexion_live
+./codexion_live -- ./codexion 4 800 200 200 200 5 0 fifo
 ```
 
-## Feedback
+Then open the visualizer in Live Mode on `ws://127.0.0.1:8080`. A prebuilt Linux x86-64 binary is attached to each [release](https://github.com/0xS4cha/codexion_live/releases).
 
-If you have feedback, open an issue or contact the author.
+Pipe mode works too:
+
+```bash
+./codexion 4 800 200 200 200 5 0 fifo | ./codexion_live
+```
+
+## Documentation
+
+| Guide | |
+| ----- | - |
+| [Getting started](docs/getting-started.md) | Install, build, first run, make targets |
+| [Usage](docs/usage.md) | Exec and pipe modes, all options, sessions, troubleshooting |
+| [Protocol](docs/protocol.md) | WebSocket messages for client authors |
+| [Architecture](docs/architecture.md) | Modules and data flow, for contributors |
+
+## Built with
+
+[Tokio](https://tokio.rs), [tokio-tungstenite](https://github.com/snapview/tokio-tungstenite), [clap](https://github.com/clap-rs/clap), [serde](https://serde.rs), [reqwest](https://github.com/seanmonstar/reqwest).
+
+## Contributing
+
+Issues and pull requests are welcome: see [CONTRIBUTING](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). Report security issues privately as described in [SECURITY](SECURITY.md).
+
+## License
+
+[MIT](LICENSE)
